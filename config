@@ -1,0 +1,285 @@
+;; -*-lisp-*-
+
+;;* Prelims
+(load "~/quicklisp/setup.lisp")
+(in-package :stumpwm)
+
+(defparameter *xdg-config-home*
+  (if (directory-pathname-p (pathname-as-directory (getenv "XDG_CONFIG_HOME")))
+      (getenv "XDG_CONFIG_HOME")
+      (concat (getenv "HOME") "/.config")))
+
+(defparameter *stumpwm-module-dir*
+  (pathname-as-directory (concat *xdg-config-home* "/stumpwm/modules"))
+  "The location of the contrib modules on system.")
+
+(defparameter *modules-list*
+  (list "clx-truetype" "ttf-fonts" "swm-gaps" "swm-emacs"))
+
+(set-module-dir *stumpwm-module-dir*)
+(map 'list #'load-module *modules-list*)
+(setq xft::*font-dirs*
+      '("/home/boezif/.fonts/" "/usr/share/fonts/"))
+
+(defparameter *font* (make-instance 'xft:font
+                                    :family "Inconsolata Nerd Font Mono"
+                                    :subfamily "Bold"
+                                    :size 12))
+
+(defvar *swank-server* nil)
+
+;; (load "/home/faber/.config/emacs/elpa/slime-20241027.2104/swank-loader.lisp")
+(load "/home/boezif/.emacs.d/elpa/slime-20260416.12/swank-loader.lisp")
+(swank-loader:init)
+(defcommand swank () ()
+    (setf stumpwm:*top-level-error-action* :break)
+    (swank:create-server :port 4004
+                         :style swank:*communication-style*
+                         :dont-close t)
+  (echo-string (current-screen) "Starting swank."))
+
+(define-key *root-map* (kbd "C-s") "swank")
+
+(setf stumpwm-shell-program "/home/faber/.config/stumpwm/modules/util/stumpish/")
+
+(setf swm-gaps:*head-gaps-size*  0)
+(setf swm-gaps:*inner-gaps-size* 4)
+(setf swm-gaps:*outer-gaps-size* 4)
+
+(swm-gaps:toggle-gaps)
+
+;;* Keys
+;; change the prefix key to something else
+(set-prefix-key (kbd "s-x"))
+(define-key *root-map* (kbd "C-c") nil)
+(define-key *root-map* (kbd "C-e") nil)
+(define-key *root-map* (kbd "C-q") "qutebrowser")
+(define-key *root-map* (kbd "c")   "terminator")
+(define-key *root-map* (kbd "e") "emacs")
+(define-key *root-map* (kbd "n") "nyxt")
+(define-key *root-map* (kbd "L") "move-window right")
+(define-key *root-map* (kbd "H") "move-window left")
+
+;; bind keys to previous unbinded keys
+(define-key *top-map* (kbd "s-h") "move-focus left")
+(define-key *top-map* (kbd "s-j") "move-focus down")
+(define-key *top-map* (kbd "s-k") "move-focus up")
+(define-key *top-map* (kbd "s-l") "move-focus right")
+(define-key *top-map* (kbd "s-H") "exchange-direction left")
+(define-key *top-map* (kbd "s-J") "exchange-direction down")
+(define-key *top-map* (kbd "s-K") "exchange-direction up")
+(define-key *top-map* (kbd "s-L") "exchange-direction right")
+(define-key *top-map* (kbd "s-n") "pull-hidden-next")
+(define-key *top-map* (kbd "s-p") "pull-hidden-previous")
+(define-key *top-map* (kbd "s-d") "exec rofi -modi drun,run,filebrowser -show drun")
+(define-key *top-map* (kbd "s-g") '*groups-map*)
+(define-key *top-map* (kbd "s-RET") "terminator")
+
+
+(let ((map *top-map*))
+  (dotimes (i 9)
+    (define-key map (kbd (format nil "s-~D" i)) (format nil "gselect ~D" i + 1))
+    (define-key map (kbd (format nil "C-s-~D" i)) (format nil "gmove ~D" i + 1))))
+
+(defcommand nyxt () ()
+            (run-or-raise "nyxt" '(:class "nyxt")))
+
+(defcommand qutebrowser () ()
+            (run-or-raise "qutebrowser" '(:class "qutebrowser")))
+
+(defcommand terminator () ()
+            (run-or-raise "terminator" '(:class "Terminator")))
+
+
+(defcommand emacs () ()
+	        (run-or-raise "emacs" '(:class "Emacs")))
+
+;;* Colors
+
+(setf *colors* '("#ffffff" 
+		 "#222222" 
+		 "#d5d7dd" 
+		 "#5c6370" 
+		 "#2e3138" 
+		 "#195ee6" 
+		 "#b23aee" 
+		 "#e619a2" 
+		 "#cc0000" 
+		 "#ff5500" 
+		 "#00b300" 
+		 "#0088cc"))
+
+(update-color-map (current-screen))
+
+;; color of active window border when there are more than one
+(set-focus-color (nth 6 *colors*))
+
+;;* groups
+
+;; create three groups at startup
+(dotimes (i 2)
+  (gnew (format nil "~D" i)))
+(gselect "1")
+
+;;* windows
+(run-shell-command "feh --randomize --bg-scale ~/Pictures/wallpapers/*")
+
+;; https://github.com/stumpwm/stumpwm/issues/719
+(setf *ignore-wm-inc-hints* t)
+
+(setf *normal-border-width* 2)
+(setf *window-border-style* :tight)
+
+(setf *mouse-focus-policy*  :click)
+
+;; Customizing the bar
+;; https://stumpwm.github.io/0.9.8/stumpwm-0.9.8_12.html
+
+;; The bar’s appearance and behavior can be modified with the following functions and variables.
+
+;; Set the foreground color for the message bar and input bar. color can be any color recognized by X.
+(set-fg-color (nth 0 *colors*))
+
+;; Set the background color for the message bar and input bar. color can be any color recognized by X.
+(set-bg-color (nth 1 *colors*))
+
+;; Set the border color for the message bar and input bar. color can be any color recognized by X.
+(set-border-color (nth 6 *colors*))
+
+;; Set the border width for the message bar and input bar.
+(set-msg-border-width 2)
+
+;; Set the font for the message bar and input bar.
+(set-font *font*)
+
+;; The number of pixels that pad the text in the message window.
+(setf *message-window-padding* 10)
+
+;; "The number of pixels that pad the text in the message window vertically."
+(setf *message-window-y-padding* 10)
+
+;; This variable controls where the message window appears. The follow are valid values.
+;; :top-left
+;; :top-right
+;; :bottom-left
+;; :bottom-right
+;; :center
+(setf *message-window-gravity* :center)
+
+;; Specifies, in seconds, how long a message will appear for. This must be an integer.
+(setf *timeout-wait* 5)
+
+;; This variable controls where the input window appears. The follow are valid values.
+
+;; :top-left
+;; :top-right
+;; :bottom-left
+;; :bottom-right
+;; :center
+(setf *input-window-gravity* :top-right)
+
+;; Clear rules
+(clear-window-placement-rules)
+
+;; experimental
+(defcommand split-root-right () ()
+  (let* (;; prendi il gruppo corrent
+         (group (current-group))
+         ;; prendi il monitor corrente
+         (head (current-head))
+         ;; prendi il frame tree del monitor
+         (tree (tile-group-frame-head group head))
+
+         ;; geometria totale del root
+         (x (tree-x tree))
+         (y (tree-y tree))
+         (w (tree-width tree))
+         (h (tree-height tree))
+
+         ;; metà larghezza
+         ;; divido la larghezza a meta
+         (left-w (floor w 2))
+         (right-w (- w left-w)))
+
+    ;; ridimensiona il vecchio tree
+    ;; +------------------+
+    ;; |     old tree     |
+    ;; +------------------+
+    ;; then
+    ;; +---------+--------+
+    ;; | oldtree | empty  |
+    ;; +---------+--------+
+    (resize-tree group tree left-w h x y)
+
+    ;; nuovo frame vuoto a destra
+    (let ((new-frame
+            (make-frame
+             ;; crea un nuovo frame
+             ;; ogni frame ha un ID numerico univoco
+             :number (find-free-frame-number group)
+             ;; posizione x del nuovo frame
+             ;; se il vecchio occupa 960 il nuovo parte da 960
+             :x (+ x left-w)
+             :y y
+             ;; il nuovo frame occupa metà destra
+             :width right-w
+             ;; tutta l'altezza
+             :height h
+             ;; non contiene finestre inizialmente
+             :window nil)))
+
+      ;; nuovo root tree
+      (setf (tile-group-frame-head group head)
+            (list tree new-frame))
+
+      ;; bookkeeping standard
+      (run-hook-with-args *new-frame-hook* new-frame)
+
+      (choose-new-frame-window new-frame group)
+
+      (sync-frame-windows group new-frame)
+      (sync-all-frame-windows group)
+
+      (show-frame-indicator group))))
+
+(defcommand split-root-below () ()
+  (let* ((group (current-group))
+         (head (current-head))
+         (tree (tile-group-frame-head group head))
+
+         ;; geometria totale del root
+         (x (tree-x tree))
+         (y (tree-y tree))
+         (w (tree-width tree))
+         (h (tree-height tree))
+
+         ;; metà larghezza
+         (top-h (floor h 2))
+         (bottom-h (- h top-h)))
+
+    ;; ridimensiona il vecchio tree
+    (resize-tree group tree w top-h x y)
+
+    ;; nuovo frame in basso
+    (let ((new-frame
+            (make-frame
+             :number (find-free-frame-number group)
+             :x x
+             :y (+ y top-h)
+             :width w
+             :height bottom-h
+             :window nil)))
+
+      ;; nuovo root tree
+      (setf (tile-group-frame-head group head)
+            (list tree new-frame))
+
+      ;; bookkeeping standard
+      (run-hook-with-args *new-frame-hook* new-frame)
+
+      (choose-new-frame-window new-frame group)
+
+      (sync-frame-windows group new-frame)
+      (sync-all-frame-windows group)
+
+      (show-frame-indicator group))))
