@@ -4,19 +4,31 @@
 (load "~/quicklisp/setup.lisp")
 (in-package :stumpwm)
 
-(defparameter *xdg-config-home*
-  (if (directory-pathname-p (pathname-as-directory (getenv "XDG_CONFIG_HOME")))
-      (getenv "XDG_CONFIG_HOME")
-      (concat (getenv "HOME") "/.config")))
+(defparameter *stumpwm-root*
+  (merge-pathnames "stumpwm/" (uiop:xdg-config-home)))
+
+;;----------------------------------------
+;; * Debug
+;;----------------------------------------
+(defparameter *log-file*
+  (merge-pathnames "debug.log" *stumpwm-root*))
+
+(setf *debug-level* 0)
+(redirect-all-output *log-file*)
+;;---------------------------------------
+
+;; (defparameter *init-directory*)
 
 (defparameter *stumpwm-module-dir*
-  (pathname-as-directory (concat *xdg-config-home* "/stumpwm/modules"))
+  (merge-pathnames "modules/" *stumpwm-root*)
   "The location of the contrib modules on system.")
 
 (defparameter *modules-list*
   (list "clx-truetype" "ttf-fonts" "swm-gaps" "swm-emacs"))
 
+;; (defparameter *group-count* 3)
 (set-module-dir *stumpwm-module-dir*)
+(mapcar #'load-module *modules-list*)
 (map 'list #'load-module *modules-list*)
 (setq xft::*font-dirs*
       '("/home/boezif/.fonts/" "/usr/share/fonts/"))
